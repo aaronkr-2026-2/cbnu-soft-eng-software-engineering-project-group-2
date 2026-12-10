@@ -463,6 +463,480 @@ scripts/
 
 
 
+
+
+https://anklebone-shooting.vercel.app/
+
 Anklebone-shooting project
+# Shagai Harvaa
+
+### Шагайн харвааны нэгдсэн систем
+
+A web platform for Mongolian traditional ankle bone shooting (шагайн харваа). It keeps archers, teams, competitions, results, titles, and rankings in one place. The public can browse everything, and admins manage the data.
+
+## 1. Project Overview
+
+Shagai harvaa results and archer records are usually kept on paper or spread across many sources. This project collects them in one database and publishes them on a public website.
+
+The system has two parts:
+
+- **Public site**: archers, teams, competitions, rankings, statistics, and an archive of past competitions. No login is needed.
+- **Admin panel**: logged-in admins add, edit, verify, and delete data. Every change is recorded in an audit log.
+
+## 2. Features
+
+### Public Site
+
+- **Home page** (`/`)
+- **Archers** (`/archers`): search by name, filter by aimag and title, paginated list, and a profile page for each archer with their results
+- **Teams** (`/teams`): search teams, and a team page with members and team results
+- **Competitions** (`/competitions`): published competitions and their results
+- **Rankings** (`/rankings`): points-based rankings by archer, team, or aimag, filterable by year
+- **Statistics** (`/statistics`): medal tables and charts, filterable by year
+- **Archive** (`/archive`): archived competitions and their results
+
+### Admin Panel
+
+- **Login** (`/admin/login`) with email and password
+- **Dashboard** (`/admin`)
+- **Data management** (`/admin/management`): create, edit, and delete archers, teams, competitions, results, and titles
+- **Photo upload**: archer photos are uploaded directly to Cloudinary
+- **Result verification**: results are `pending`, `verified`, or `rejected`. Only verified results appear on the public site.
+- **User management** (`/admin/users`, super admin only): create admin accounts and activate or deactivate them
+- **Audit logs** (`/admin/audit-logs`, super admin only): who changed what, and when
+
+## 3. Roles and Permissions
+
+| Role          | Public site | Manage data | Manage admin users | View audit logs |
+| ------------- | ----------- | ----------- | ------------------ | --------------- |
+| Visitor       | Yes         | No          | No                 | No              |
+| `admin`       | Yes         | Yes         | No                 | No              |
+| `super_admin` | Yes         | Yes         | Yes                | Yes             |
+
+- Visitors do not need an account. There is no public registration.
+- The first `super_admin` can only be created with `scripts/create-superadmin.ts`. The script refuses to run if a super admin already exists.
+- A super admin creates `admin` accounts from the admin panel. The API cannot create another super admin, and a super admin account cannot be deactivated from the panel.
+- Roles are checked on the server: `requireRole()` guards admin pages and every admin API route checks the user. The user is read from the database on each request, so a deactivated account loses access immediately.
+
+## 4. Technology Stack
+
+| Category         | Technology                                    |
+| ---------------- | --------------------------------------------- |
+| Framework        | Next.js 15 (App Router), React 19, TypeScript |
+| Styling          | Tailwind CSS                                  |
+| Backend          | Next.js Server Components and Route Handlers  |
+| Database         | MongoDB (MongoDB Atlas)                       |
+| ODM              | Mongoose                                      |
+| Validation       | Zod                                           |
+| Authentication   | JWT (`jose`, HS256) in an `httpOnly` cookie   |
+| Password hashing | bcrypt (`bcryptjs`, cost 12)                  |
+| Image storage    | Cloudinary (signed direct upload)             |
+| Analytics        | Vercel Analytics                              |
+| Hosting          | Vercel                                        |
+
+## 5. Getting Started
+
+### Prerequisites
+
+- Node.js 18.18 or newer (Node.js 20 LTS recommended)
+- npm
+- A MongoDB database (MongoDB Atlas or local)
+- A Cloudinary account, if you want to upload archer photos
+
+### Installation
+
+```bash
+git clone https://github.com/Uurtsaikh111/Anklebone-shooting.git
+cd Anklebone-shooting
+npm install
+```
+
+### Environment Variables
+
+Create a `.env.local` file in the project root:
+
+```env
+MONGODB_URI=your-mongodb-connection-string
+SESSION_SECRET=a-random-secret-of-at-least-32-characters
+
+CLOUDINARY_CLOUD_NAME=your-cloud-name
+CLOUDINARY_API_KEY=your-api-key
+CLOUDINARY_API_SECRET=your-api-secret
+```
+
+| Variable                | Required   | Description                                   |
+| ----------------------- | ---------- | --------------------------------------------- |
+| `MONGODB_URI`           | Yes        | MongoDB connection string                     |
+| `SESSION_SECRET`        | Yes        | Signs session tokens. At least 32 characters. |
+| `CLOUDINARY_CLOUD_NAME` | For photos | Cloudinary cloud name                         |
+| `CLOUDINARY_API_KEY`    | For photos | Cloudinary API key                            |
+| `CLOUDINARY_API_SECRET` | For photos | Cloudinary API secret                         |
+
+Generate `SESSION_SECRET` randomly:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Never commit `.env.local`. Changing `SESSION_SECRET` logs out every admin.
+
+### Create the first super admin
+
+The script reads these extra variables:
+
+| Variable              | Description                      |
+| --------------------- | -------------------------------- |
+| `SUPERADMIN_NAME`     | Display name                     |
+| `SUPERADMIN_EMAIL`    | Login email                      |
+| `SUPERADMIN_PASSWORD` | Password, at least 16 characters |
+
+The script loads `.env`, not `.env.local`. Point it at `.env.local` like this:
+
+```bash
+DOTENV_CONFIG_PATH=.env.local npm run seed:superadmin
+```
+
+You can remove the `SUPERADMIN_*` variables after the account is created.
+
+### Run the app
+
+```bash
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). The admin panel is at [http://localhost:3000/admin/login](http://localhost:3000/admin/login).
+
+Check the database connection at [http://localhost:3000/api/health/db](http://localhost:3000/api/health/db).
+
+### Production build
+
+```bash
+npm run build
+npm run start
+```
+
+## 6. How Rankings Work
+
+Rankings are calculated in `src/app/rankings/page.tsx` from **verified** results of **published** and **archived** competitions.
+
+| Placement    | Points |
+| ------------ | ------ |
+| 1st          | 3      |
+| 2nd          | 2      |
+| 3rd          | 1      |
+| 4th or lower | 0      |
+
+- Points are added up per archer, team, or aimag. Gold, silver, and bronze counts are also tracked.
+- The page supports a competition weight (`LEVEL_WEIGHT`), but no weights are set yet, so every competition counts as 1.
+- To change the rules, edit `POINTS` and `LEVEL_WEIGHT` at the top of the file.
+
+### Sorting archers by title
+
+The archer list and team member lists are sorted by title with `sortArchersByTitle()` in `src/lib/ranking.ts`:
+
+1. Title rank (`rankOrder`, lower is higher). Archers with no title or an inactive title come last.
+2. Year the title was awarded (earlier first)
+3. Birth year (older first)
+4. Full date the title was awarded
+5. Family name, then given name (Mongolian alphabetical order)
+
+## 7. Public Visibility Rules
+
+| Data        | Shown publicly when                                                      |
+| ----------- | ------------------------------------------------------------------------ |
+| Archer      | `isPublished` is `true`                                                  |
+| Team        | `isPublished` is `true`                                                  |
+| Competition | `status` is `published` (Competitions page) or `archived` (Archive page) |
+| Result      | `verificationStatus` is `verified` and its competition is not `draft`    |
+
+## 8. Data Model
+
+**`archers`**
+
+```ts
+{
+  photo?: string;            // Cloudinary URL
+  familyName: string;
+  givenName: string;
+  title: string;             // name of a Title
+  titleAwardedAt: Date | null;
+  birthYear: number | null;
+  team: ObjectId | null;     // Team
+  aimag: string;
+  sum: string;
+  yearsShooting: number;
+  bio: string;               // max 3000 chars
+  isPublished: boolean;
+}
+```
+
+**`teams`**
+
+```ts
+{
+  name: string;              // unique
+  foundedYear: number | null;
+  captain: ObjectId | null;  // Archer
+  sponsorCompany: string;
+  members: ObjectId[];       // Archer
+  aimag: string;
+  description: string;
+  isPublished: boolean;
+}
+```
+
+**`competitions`**
+
+```ts
+{
+  name: string;
+  year: number;
+  date: Date | null;
+  location: string;
+  format: "individual" | "team" | "mixed";
+  description: string;
+  status: "draft" | "published" | "archived";
+}
+```
+
+**`results`**
+
+```ts
+{
+  competition: ObjectId; // Competition
+  category: "individual" | "team";
+  archer: ObjectId | null; // required for individual results
+  team: ObjectId | null; // required for team results
+  teamNameSnapshot: string; // team name at the time of the competition
+  lineupSnapshot: {
+    archerId: ObjectId;
+    displayName: string;
+  }
+  [];
+  placement: number; // 1 = first place
+  award: string;
+  points: number;
+  verificationStatus: "pending" | "verified" | "rejected";
+  verifiedBy: ObjectId | null;
+  verifiedAt: Date | null;
+}
+```
+
+**`titles`**
+
+```ts
+{
+  name: string; // unique
+  rankOrder: number; // 1 = highest
+  description: string;
+  isActive: boolean;
+}
+```
+
+**`users`**
+
+```ts
+{
+  name: string;
+  email: string; // unique, lowercase
+  passwordHash: string; // bcrypt, never returned by queries
+  role: "super_admin" | "admin";
+  isActive: boolean;
+  createdBy: ObjectId | null;
+  lastLoginAt: Date | null;
+}
+```
+
+**`auditlogs`**
+
+```ts
+{
+  actor: ObjectId; // User
+  actorEmail: string;
+  action: string; // e.g. "archer.created", "user.deactivated"
+  entityType: string;
+  entityId: string;
+  summary: string;
+  changes: any;
+  ipAddress: string;
+}
+```
+
+All collections have `createdAt` and `updatedAt` timestamps.
+
+## 9. API Reference
+
+Public pages read the database directly in Server Components, so they have no API routes. The API is used by the admin panel.
+
+| Method | Endpoint                          | Access      | Description                                           |
+| ------ | --------------------------------- | ----------- | ----------------------------------------------------- |
+| POST   | `/api/auth/login`                 | Public      | Log in with email and password                        |
+| POST   | `/api/auth/logout`                | Public      | Clear the session cookie                              |
+| GET    | `/api/health/db`                  | Public      | Database connection status                            |
+| GET    | `/api/admin/management`           | Admin       | All management data and counts                        |
+| POST   | `/api/admin/management`           | Admin       | Create an archer, team, competition, result, or title |
+| PATCH  | `/api/admin/management/:type/:id` | Admin       | Update a record                                       |
+| DELETE | `/api/admin/management/:type/:id` | Admin       | Delete a record                                       |
+| POST   | `/api/admin/upload`               | Admin panel | Get a signed Cloudinary upload signature              |
+| GET    | `/api/admin/users`                | Super admin | List admin users                                      |
+| POST   | `/api/admin/users`                | Super admin | Create an `admin` account                             |
+| PATCH  | `/api/admin/users/:id`            | Super admin | Activate or deactivate an admin                       |
+
+`:type` is one of `archer`, `team`, `competition`, `result`, or `title`.
+
+Creating a record:
+
+```json
+POST /api/admin/management
+{
+  "type": "competition",
+  "data": {
+    "name": "Улсын аварга шалгаруулах тэмцээн",
+    "year": 2026,
+    "date": "2026-07-11",
+    "location": "Улаанбаатар",
+    "format": "team",
+    "status": "draft"
+  }
+}
+```
+
+Deleting is blocked (`409`) when other data depends on the record:
+
+- a competition that still has results
+- a team that still has archers
+- a title that is still assigned to archers
+
+Unauthenticated requests return `401`. Requests without the required role return `403`.
+
+## 10. Security Notes
+
+- Passwords are hashed with bcrypt (cost 12). Admin passwords must be at least 12 characters, and the super admin password at least 16.
+- Sessions are HS256-signed JWTs in an `httpOnly`, `sameSite=lax` cookie (`secure` in production), valid for 8 hours.
+- All admin input is validated with Zod. Updates only accept an allowlist of fields per type.
+- Archer photos must be Cloudinary URLs (`https://res.cloudinary.com/...`).
+- Login is limited to 8 failed attempts per IP per 15 minutes. The limit is kept in memory, so it resets when the server restarts and is not shared between Vercel instances. Use Redis or the database for a shared limit.
+- Every create, update, and delete is written to the audit log.
+- The `X-Powered-By` header is disabled.
+- Never commit `.env.local` or any database or Cloudinary credentials.
+
+## 11. Project Structure
+
+```text
+Anklebone-shooting/
+├── public/
+│   └── images/shagain-logo.webp
+├── scripts/
+│   └── create-superadmin.ts          # create the first super admin
+├── src/
+│   ├── app/
+│   │   ├── page.tsx                  # home page
+│   │   ├── layout.tsx                # root layout, Vercel Analytics
+│   │   ├── globals.css
+│   │   ├── archers/                  # archer list and [id] profile
+│   │   ├── teams/                    # team list and [id] page
+│   │   ├── competitions/
+│   │   ├── rankings/                 # ranking rules and page
+│   │   ├── statistics/
+│   │   ├── archive/
+│   │   ├── admin/
+│   │   │   ├── page.tsx              # dashboard
+│   │   │   ├── login/
+│   │   │   ├── management/           # data management UI
+│   │   │   ├── users/                # super admin only
+│   │   │   └── audit-logs/           # super admin only
+│   │   └── api/
+│   │       ├── auth/                 # login, logout
+│   │       ├── health/db/
+│   │       └── admin/                # management, upload, users
+│   ├── components/
+│   │   ├── PublicHeader.tsx
+│   │   └── PatternLayer.tsx          # traditional pattern background
+│   ├── lib/
+│   │   ├── db.ts                     # cached Mongoose connection
+│   │   ├── auth.ts                   # sessions and requireRole()
+│   │   ├── ranking.ts                # sort archers by title
+│   │   └── pattern.ts                # SVG pattern generator
+│   └── models/                       # Mongoose models
+├── next.config.ts
+├── tailwind.config.ts
+├── package.json
+└── README.md
+```
+
+## 12. Scripts
+
+| Command                   | Description                  |
+| ------------------------- | ---------------------------- |
+| `npm run dev`             | Start the development server |
+| `npm run build`           | Build for production         |
+| `npm run start`           | Run the production build     |
+| `npm run lint`            | Run ESLint                   |
+| `npm run seed:superadmin` | Create the first super admin |
+
+## 13. Deployment
+
+The app is designed for Vercel:
+
+1. Push the project to GitHub.
+2. Import the repository into Vercel.
+3. Add `MONGODB_URI`, `SESSION_SECRET`, and the Cloudinary variables in the Vercel project settings.
+4. In MongoDB Atlas, allow connections from Vercel under Network Access.
+5. Deploy. Vercel redeploys on every push to the connected branch.
+
+## 14. Current Project Status
+
+- Done: public pages, admin panel, data management, result verification, rankings, statistics, archive, user management, audit logs, Cloudinary photo upload.
+- Not yet done: automated tests. There is no `test` script yet.
+
+## 15. Future Improvements
+
+- Add automated tests (for example Vitest for `sortArchersByTitle` and the ranking points).
+- Move the login rate limit to a shared store such as Redis.
+- Add a `level` field to competitions and set ranking weights.
+- Online competition registration.
+- Live results during a competition.
+- Team manager accounts.
+- Automated database backups.
+
+## License
+
+- **Code:** [MIT License](LICENSE) © 2026 Norovsambuu Uurtsaikh
+- **Docs & images:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+
+## AI Use
+
+This project was developed with help from AI tools (e.g. Claude, ChatGPT)
+for code suggestions, debugging, and documentation.
+All AI output was reviewed, tested, and edited by me.
+See [AI_LOG.md](AI_LOG.md) for details.
+
+## Credits
+
+### Main libraries
+
+- [Next.js](https://nextjs.org) – React framework (MIT)
+- [React](https://react.dev) – UI library (MIT)
+- [Mongoose](https://mongoosejs.com) – MongoDB ODM (MIT)
+- [Cloudinary Node SDK](https://github.com/cloudinary/cloudinary_npm) – image upload & hosting (MIT)
+- [Zod](https://zod.dev) – schema validation (MIT)
+- [jose](https://github.com/panva/jose) – JWT authentication (MIT)
+- [bcryptjs](https://github.com/dcodeIO/bcrypt.js) – password hashing (MIT)
+- [dotenv](https://github.com/motdotla/dotenv) – environment variables (BSD-2-Clause)
+- [Vercel Analytics](https://vercel.com/analytics) – analytics (MIT)
+
+### Development tools
+
+- [Tailwind CSS](https://tailwindcss.com) – styling (MIT)
+- [TypeScript](https://www.typescriptlang.org) – (Apache-2.0)
+- ESLint, PostCSS, Autoprefixer, tsx – (MIT)
+
+### Services
+
+- Image hosting: [Cloudinary](https://cloudinary.com)
+- Database: [MongoDB](https://www.mongodb.com)
+
+
+
 https://anklebone-shooting.vercel.app/
 
