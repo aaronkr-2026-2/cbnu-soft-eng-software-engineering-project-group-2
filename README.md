@@ -66,38 +66,7 @@ vocab-flashcards/
 
 ## 5. Getting Started
 
-### Prerequisites
-
-- Node.js and npm
-- A MongoDB database, such as MongoDB Atlas
-- Git (recommended)
-
-### Installation
-
-Clone the repository and enter the project directory:
-
-```bash
-git clone aaronkr-2026-2/cbnu-soft-eng-software-engineering-project-group-2
-cd vocab-flashcards
-npm install
-```
-
-Configure the environment variables in a root-level `.env.local` file:
-
-```env
-MONGODB_URI= ******
-MONGODB_DB=vocab_flashcards
-```
-
-Replace the example connection string with your actual MongoDB connection string.
-
-Start the development server:
-
-```bash
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Follow [Install and run Vocab Flashcards](#install-and-run-vocab-flashcards) for the clone, database, and sign-in setup.
 
 ## 6. API Endpoints
 
@@ -136,18 +105,10 @@ This is a basic rule-based approach rather than a full spaced-repetition algorit
 
 ## 9. Testing
 
-Run the test suite with:
+Run the existing Vitest suite from the `vocab-flashcards` directory after installing its dependencies.
 
 ```bash
 npm test
-```
-
-This command requires a corresponding `test` script in `package.json`. For example:
-
-```json
-"scripts": {
-  "test": "vitest run"
-}
 ```
 
 Add tests for review scheduling, API behavior, and input validation as the project develops.
@@ -279,24 +240,24 @@ A personal vocabulary app for learning English words with Mongolian meanings. Us
 - [lucide-react](https://lucide.dev/) for icons
 - Node.js `crypto` for password hashing (scrypt) and session signing (HMAC-SHA256)
 
-## Getting Started
+## Install and run Vocab Flashcards
 
 ### Prerequisites
 
-- Node.js 20.6 or newer (needed for `--env-file`)
+- Git and Node.js 22 LTS with npm
 - A MongoDB database (local or [MongoDB Atlas](https://www.mongodb.com/atlas))
 
 ### Installation
 
 ```bash
-git clone aaronkr-2026-2/cbnu-soft-eng-software-engineering-project-group-2
-cd vocab-flashcards
-npm install
+git clone https://github.com/aaronkr-2026-2/cbnu-soft-eng-software-engineering-project-group-2.git
+cd cbnu-soft-eng-software-engineering-project-group-2/vocab-flashcards
+npm ci
 ```
 
 ### Environment Variables
 
-Create a `.env.local` file in the project root:
+In the `vocab-flashcards` directory, create `.env.local` next to `package.json`.
 
 ```env
 MONGODB_URI=your-mongodb-connection-string

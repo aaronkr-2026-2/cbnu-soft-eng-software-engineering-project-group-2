@@ -255,6 +255,10 @@ This file records how AI tools were used during the development of the Vocab Fla
 
 All AI-generated code was read and adapted by me before use. Secrets (`AUTH_SECRET`, database credentials, admin password) were never shared with the assistant.
 
+## Group 19 peer contribution · 15 December 2026
+
+OpenAI Codex helped compare the Vocab Flashcards setup instructions with the repository layout, package scripts, and environment checks. The contribution consolidates the setup instructions and corrects the clone and install steps.
+
 ## [Milestone name] — [Date]
 
 **Tool(s) used:**
