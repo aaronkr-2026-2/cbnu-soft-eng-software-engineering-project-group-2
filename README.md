@@ -77,15 +77,19 @@ vocab-flashcards/
 Clone the repository and enter the project directory:
 
 ```bash
-git clone aaronkr-2026-2/cbnu-soft-eng-software-engineering-project-group-2
-cd vocab-flashcards
+git clone https://github.com/aaronkr-2026-2/cbnu-soft-eng-software-engineering-project-group-2.git
+cd cbnu-soft-eng-software-engineering-project-group-2/vocab-flashcards
 npm install
 ```
 
-Configure the environment variables in a root-level `.env.local` file:
+Copy `vocab-flashcards/.env.example` to `.env.local` and configure the environment variables:
+
+```bash
+cp .env.example .env.local
+```
 
 ```env
-MONGODB_URI= ******
+MONGODB_URI=your_mongodb_connection_string
 MONGODB_DB=vocab_flashcards
 ```
 
